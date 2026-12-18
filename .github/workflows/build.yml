@@ -2,6 +2,10 @@ name: Build and push container images
 
 on:
   workflow_dispatch:
+  schedule:
+    # Weekly uncached rebuild so Alpine fixes and @latest Go deps land even
+    # when the Dockerfile doesn't change. Runs before the nightly Trivy scan.
+    - cron: 0 22 * * 0 # Sundays at 22:00 UTC
   push:
     branches: [main]
     paths:
@@ -104,6 +108,7 @@ jobs:
           tags: ttl.sh/${{ needs.metadata.outputs.name }}:${{ github.sha }}
           labels: ${{ needs.metadata.outputs.labels }}
           platforms: ${{ needs.metadata.outputs.platforms }}
+          no-cache: ${{ github.event_name == 'schedule' }} # still exports cache for publish
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -132,7 +137,7 @@ jobs:
       packages: write # GHCR
       contents: write # git tags
 
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
