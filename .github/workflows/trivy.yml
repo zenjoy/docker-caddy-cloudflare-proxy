@@ -93,6 +93,11 @@ jobs:
           image-ref: ${{ env.IMAGE_REF }}
           format: sarif
           output: trivy-results.sarif
+          # Only report what we can act on: skip CVEs with no upstream fix,
+          # and keep LOW/MEDIUM out of the SARIF upload (and code scanning).
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
 
       - name: Upload scan results to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
